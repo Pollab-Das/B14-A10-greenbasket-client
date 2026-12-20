@@ -158,13 +158,13 @@ cp .env.example .env.local     # Windows: copy .env.example .env.local
 
 ```dotenv
 # GreenBasket Frontend Environment (copy to client/.env.local)
-# Live Express API base; a trailing /api is normalised by the client helper
+# Recommended value: include /api. The client appends it if omitted and never duplicates it.
 NEXT_PUBLIC_API_URL=https://b14-a10-greenbasket-server.onrender.com/api
 ```
 
 | Variable | Required | Purpose |
 | :-- | :--: | :-- |
-| `NEXT_PUBLIC_API_URL` | ✅ | Base URL of the GreenBasket Express API. A trailing `/api` is accepted and normalised; `apiFetch()` supplies the `/api/...` route path. |
+| `NEXT_PUBLIC_API_URL` | ✅ | Recommended: `https://b14-a10-greenbasket-server.onrender.com/api`. Trailing slashes are stripped, `/api` is appended when omitted, and call paths already starting with `/api` never produce `/api/api`. |
 
 The client deliberately has **no database URLs, JWT secrets, gateway credentials or Gemini keys**. Those belong only in the server environment. `.env`, `.env.local` and `*.log` are gitignored.
 

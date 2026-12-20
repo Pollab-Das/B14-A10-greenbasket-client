@@ -3,12 +3,10 @@ const configuredApiUrl = (
   "https://b14-a10-greenbasket-server.onrender.com/api"
 ).replace(/\/+$/, "");
 
-export const API_BASE = configuredApiUrl.endsWith("/api")
-  ? configuredApiUrl.slice(0, -4)
-  : configuredApiUrl;
+export const API_BASE = `${configuredApiUrl.replace(/(?:\/api)+$/, "")}/api`;
 
 export function apiPath(path: string): string {
-  const suffix = path.startsWith("/api/") ? path.slice(4) : path;
+  const suffix = path.replace(/^\/?api(?=\/|$)/, "");
   return `${API_BASE}${suffix.startsWith("/") ? suffix : `/${suffix}`}`;
 }
 
