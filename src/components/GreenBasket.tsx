@@ -243,15 +243,19 @@ export default function GreenBasket({ page = "home", id, section, result }: any)
     setMessages(m => [...m, { role: "user", text: message }]); setAiBusy(true);
     try {
       const r = await call("/api/ai", "POST", { message, history });
-      setMessages(m => [...m, { role: "ai", text: r.answer, productIds: r.productIds, source: r.source }]);
+      const answer = String(r?.answer || "").trim();
+      if (!answer) throw new Error("Basket AI returned an empty answer.");
+      setMessages(m => [...m, { role: "ai", text: answer, productIds: r.productIds, source: r.source }]);
     } catch (e: any) {
       const msg = String(e?.message || "");
-      const text = /429|rate|quota|limit/i.test(msg)
+      const reply = /429|rate|quota|limit/i.test(msg)
         ? "Basket AI is rate-limited/quota-limited right now. Please wait a moment and try again."
+        : /busy|unavailable|unconfigured|not configured|service/i.test(msg)
+        ? "Basket AI is taking a short break. Please try again in a moment."
         : /network|fetch|failed to fetch/i.test(msg)
         ? "Basket AI couldn't connect right now. Check your connection and retry."
         : "Basket AI is unavailable right now. Please try again shortly.";
-      setMessages(m => [...m, { role: "ai", text }]);
+      setMessages(m => [...m, { role: "ai", text: reply }]);
     } finally { setAiBusy(false); }
   }
   const openAI = (q?: string) => { setAiOpen(true); if (q) setTimeout(() => sendAI(q), 250); };
