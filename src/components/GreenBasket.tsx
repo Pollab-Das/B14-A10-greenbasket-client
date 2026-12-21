@@ -192,16 +192,31 @@ export default function GreenBasket({ page = "home", id, section, result }: any)
     const group = params.get("group") || "";
     const sessionId = params.get("session_id") || params.get("sessionId") || "";
     if (!group && !sessionId) { setPaymentError("This callback didn't include a payment session, so there's nothing to confirm."); return; }
-    call("/api/orders", "POST", { action: "payment-callback", group, sessionId, result })
-      .then(async (r: any) => {
+    let cancelled = false;
+    const isPaid = (r: any) => Array.isArray(r?.orders) && r.orders.length > 0 && r.orders.every((o: any) => String(o.paymentStatus || "").toLowerCase() === "paid");
+    (async () => {
+      try {
+        let r: any = await call("/api/orders", "POST", { action: "payment-callback", group, sessionId, result });
+        if (cancelled) return;
         setPayment(r);
-        if (result === "success") {
+        if (result === "success" && sessionId && !isPaid(r)) {
+          for (let i = 0; i < 4 && !cancelled && !isPaid(r); i++) {
+            await new Promise(res => setTimeout(res, 2000));
+            try { const v = await call("/api/orders", "POST", { action: "verify-stripe", group, sessionId }); if (v?.orders) r = v; } catch {}
+            try { if (!isPaid(r)) { const s = await call("/api/orders", "POST", { action: "payment-callback", group, sessionId, result }); if (s?.orders) r = s; } } catch {}
+            if (!cancelled && r?.orders) setPayment(r);
+          }
+        }
+        if (cancelled) return;
+        if (result === "success" || isPaid(r)) {
           setCart([]);
           try { const c = await call("/api/cart"); setCart(c.cart || []); setWish(c.wishlist || []); } catch {}
         }
         try { await loadDash(); } catch {}
-      })
-      .catch((e: any) => setPaymentError(e.message));
+        try { const fresh = await call("/api/products"); setProducts(fresh.products || []); setStores(uniqueStores(fresh.stores || [])); } catch {}
+      } catch (e: any) { if (!cancelled) setPaymentError(e.message); }
+    })();
+    return () => { cancelled = true; };
   }, [page, result, call, loadDash]);
 
   useEffect(() => { chatEnd.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, aiBusy, aiOpen]);
