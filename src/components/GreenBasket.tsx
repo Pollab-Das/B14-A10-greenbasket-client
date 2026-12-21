@@ -193,27 +193,31 @@ export default function GreenBasket({ page = "home", id, section, result }: any)
     const sessionId = params.get("session_id") || params.get("sessionId") || "";
     if (!group && !sessionId) { setPaymentError("This callback didn't include a payment session, so there's nothing to confirm."); return; }
     let cancelled = false;
-    const isPaid = (r: any) => Array.isArray(r?.orders) && r.orders.length > 0 && r.orders.every((o: any) => String(o.paymentStatus || "").toLowerCase() === "paid");
+    const paid = (r: any) => Array.isArray(r?.orders) && r.orders.length > 0 && r.orders.every((o: any) => String(o.paymentStatus || o.status || "").toLowerCase() === "paid");
+    const pending = (r: any) => Array.isArray(r?.orders) && r.orders.some((o: any) => ["unpaid", "pending", ""].includes(String(o.paymentStatus || o.status || "").toLowerCase()));
     (async () => {
       try {
-        let r: any = await call("/api/orders", "POST", { action: "payment-callback", group, sessionId, result });
-        if (cancelled) return;
-        setPayment(r);
-        if (result === "success" && sessionId && !isPaid(r)) {
-          for (let i = 0; i < 4 && !cancelled && !isPaid(r); i++) {
-            await new Promise(res => setTimeout(res, 2000));
-            try { const v = await call("/api/orders", "POST", { action: "verify-stripe", group, sessionId }); if (v?.orders) r = v; } catch {}
-            try { if (!isPaid(r)) { const s = await call("/api/orders", "POST", { action: "payment-callback", group, sessionId, result }); if (s?.orders) r = s; } } catch {}
-            if (!cancelled && r?.orders) setPayment(r);
+        let r: any = null;
+        if (group && sessionId) {
+          for (let i = 0; i < 3 && !cancelled; i++) {
+            r = await call('/api/orders/stripe-status?group=' + encodeURIComponent(group) + '&session_id=' + encodeURIComponent(sessionId));
+            if (cancelled) return;
+            setPayment(r);
+            if (paid(r) || !pending(r)) break;
+            if (i < 2) await new Promise(res => setTimeout(res, 2000));
           }
+        } else {
+          r = await call('/api/orders', 'POST', { action: 'payment-callback', group, sessionId, result });
+          if (cancelled) return;
+          setPayment(r);
         }
         if (cancelled) return;
-        if (result === "success" || isPaid(r)) {
+        if (result === 'success' || paid(r)) {
           setCart([]);
-          try { const c = await call("/api/cart"); setCart(c.cart || []); setWish(c.wishlist || []); } catch {}
+          try { const c = await call('/api/cart'); setCart(c.cart || []); setWish(c.wishlist || []); } catch {}
         }
         try { await loadDash(); } catch {}
-        try { const fresh = await call("/api/products"); setProducts(fresh.products || []); setStores(uniqueStores(fresh.stores || [])); } catch {}
+        try { const fresh = await call('/api/products'); setProducts(fresh.products || []); setStores(uniqueStores(fresh.stores || [])); } catch {}
       } catch (e: any) { if (!cancelled) setPaymentError(e.message); }
     })();
     return () => { cancelled = true; };
