@@ -188,12 +188,21 @@ export default function GreenBasket({ page = "home", id, section, result }: any)
 
   useEffect(() => { // payment callback pages
     if (page !== "payment") return;
-    const group = new URLSearchParams(window.location.search).get("group") || "";
-    if (!group) { setPaymentError("This callback didn't include a payment session, so there's nothing to confirm."); return; }
-    call("/api/orders", "POST", { action: "payment-callback", group, result })
-      .then((r: any) => { setPayment(r); if (result === "success") setCart([]); })
+    const params = new URLSearchParams(window.location.search);
+    const group = params.get("group") || "";
+    const sessionId = params.get("session_id") || params.get("sessionId") || "";
+    if (!group && !sessionId) { setPaymentError("This callback didn't include a payment session, so there's nothing to confirm."); return; }
+    call("/api/orders", "POST", { action: "payment-callback", group, sessionId, result })
+      .then(async (r: any) => {
+        setPayment(r);
+        if (result === "success") {
+          setCart([]);
+          try { const c = await call("/api/cart"); setCart(c.cart || []); setWish(c.wishlist || []); } catch {}
+        }
+        try { await loadDash(); } catch {}
+      })
       .catch((e: any) => setPaymentError(e.message));
-  }, [page, result, call]);
+  }, [page, result, call, loadDash]);
 
   useEffect(() => { chatEnd.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, aiBusy, aiOpen]);
   useEffect(() => { setMounted(true); }, []);
@@ -1274,19 +1283,28 @@ export default function GreenBasket({ page = "home", id, section, result }: any)
 
   /* ---------------- Payment callbacks ---------------- */
   const paymentView = () => {
-    const cfg: any = {
-      success: { title: "Payment received", italic: "The stores are packing.", color: "bg-moss text-lime",
-        copy: "SSLCommerz confirmed the payment, so we've marked the order Paid, moved it to Confirmed, taken the stock off the shelves and cleared your basket." },
-      fail: { title: "That payment", italic: "didn't go through.", color: "bg-tomato text-white",
-        copy: "The gateway declined it, so the order is cancelled and the transaction is recorded as Failed — but your basket is exactly as you left it. Try again, or pay in cash at the door." },
-      cancel: { title: "Payment cancelled", italic: "No harm done.", color: "bg-carrot text-forest",
-        copy: "You backed out at the gateway, so nothing was charged. The order is cancelled, the transaction logged, and your basket is still full whenever you're ready." },
-    }[result as string] || {};
+    const orders = Array.isArray(payment?.orders) ? payment.orders : [];
+    const txs = Array.isArray(payment?.transactions) ? payment.transactions : [];
+    const txFor = (o: any) => txs.find((t: any) => String(t.orderId ?? t.order ?? "") === String(o.id ?? "") || String(t.orderNumber ?? "") === String(o.orderNumber ?? "")) || txs[0];
+    const statuses = orders.map((o: any) => String(o.paymentStatus || o.status || "").toLowerCase());
+    const paid = result === "success" || statuses.includes("paid");
+    const failed = statuses.includes("failed") || result === "fail";
+    const cancelled = !paid && (statuses.includes("cancelled") || result === "cancel");
+    const cfg: any = paid
+      ? { title: "Payment confirmed", italic: "The stores are packing.", color: "bg-moss text-lime",
+          copy: "The payment gateway confirmed this order, so its status is updated from the server record and your basket is cleared." }
+      : failed
+      ? { title: "That payment", italic: "didn't go through.", color: "bg-tomato text-white",
+          copy: "The gateway declined it, so the order is cancelled and the transaction is recorded as Failed - but your basket is exactly as you left it. Try again, or pay in cash at the door." }
+      : cancelled
+      ? { title: "Payment cancelled", italic: "No harm done.", color: "bg-carrot text-forest",
+          copy: "You backed out at the gateway, so nothing was charged. The order is cancelled, the transaction logged, and your basket is still full whenever you're ready." }
+      : { title: "Checking payment", italic: "One moment.", color: "bg-carrot text-forest", copy: "We're confirming the latest status from the server." };
     return (
       <main className="paper min-h-[70vh] grid place-items-center px-4 py-16">
         <motion.div initial={{ opacity: 0, y: 50, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.8, ease: EASE }}
           className="bg-white rounded-[36px] border border-forest/7 shadow-2xl shadow-forest/12 p-7 sm:p-12 max-w-lg w-full text-center relative overflow-hidden">
-          {result === "success" && Array.from({ length: 18 }).map((_, i) => (
+          {paid && Array.from({ length: 18 }).map((_, i) => (
             <motion.span key={i} aria-hidden
               initial={{ y: -20, x: 0, opacity: 0, rotate: 0 }}
               animate={{ y: 460, x: (i % 2 ? 1 : -1) * (20 + (i * 13) % 70), opacity: [0, 1, 1, 0], rotate: 320 }}
@@ -1295,10 +1313,10 @@ export default function GreenBasket({ page = "home", id, section, result }: any)
               style={{ left: `${6 + (i * 53) % 88}%`, background: ["#c6e265", "#e4572e", "#f08a24", "#2f7d4f"][i % 4] }} />))}
           <motion.span initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ delay: 0.25, type: "spring", stiffness: 200, damping: 13 }}
             className={`inline-grid place-items-center w-24 h-24 rounded-full ${cfg.color} shadow-xl`}>
-            {result === "success"
+            {paid
               ? <svg viewBox="0 0 52 52" className="w-14 h-14"><motion.path d="M14 27l8 8 16-18" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"
                   initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.6, duration: 0.7, ease: EASE }} /></svg>
-              : result === "fail" ? <TriangleAlert className="w-11 h-11" /> : <X className="w-11 h-11" />}
+              : failed ? <TriangleAlert className="w-11 h-11" /> : <X className="w-11 h-11" />}
           </motion.span>
           <h1 className="font-display font-medium text-4xl text-forest mt-7 leading-tight">{cfg.title}<br /><span className="italic text-moss">{cfg.italic}</span></h1>
           <p className="text-sm text-forest/68 leading-relaxed mt-4 max-w-sm mx-auto">{paymentError || cfg.copy}</p>
@@ -1306,19 +1324,23 @@ export default function GreenBasket({ page = "home", id, section, result }: any)
           {payment && (
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}
               className="bg-cream rounded-[24px] p-5 mt-8 text-left space-y-3">
-              {Array.from(new Map((payment.orders as any[]).map((o: any, i: number) => [String(o?.id ?? o?.orderNumber ?? `ord-${i}`), o])).values()).map((o: any, i: number) => (
+              {Array.from(new Map(orders.map((o: any, i: number) => [String(o?.id ?? o?.orderNumber ?? `ord-${i}`), o])).values()).map((o: any, i: number) => {
+                const tx = txFor(o);
+                const pStatus = String(o.paymentStatus || tx?.status || (paid ? "Paid" : failed ? "Failed" : cancelled ? "Cancelled" : "Unpaid"));
+                return (
                 <div key={`${String(o.id ?? o.orderNumber ?? "ord")}-${i}`} className="flex items-center gap-3">
-                  <div className="flex -space-x-2">{o.items.slice(0, 3).map((it: any, idx: number) => <img key={`${String(o.id ?? i)}-${String(it.productId ?? idx)}-${idx}`} src={it.image} alt="" className="w-10 h-10 rounded-xl object-cover border-2 border-cream" />)}</div>
+                  <div className="flex -space-x-2">{(o.items || []).slice(0, 3).map((it: any, idx: number) => <img key={`${String(o.id ?? i)}-${String(it.productId ?? idx)}-${idx}`} src={it.image} alt="" className="w-10 h-10 rounded-xl object-cover border-2 border-cream" />)}</div>
                   <div className="flex-1 min-w-0"><p className="font-extrabold text-forest text-sm">{o.orderNumber}</p>
-                    <p className="text-[11px] font-mono font-bold text-forest/45 truncate">{payment.transactions[i]?.transactionId} · {o.paymentStatus}</p></div>
-                  <Pill value={o.status} /><span className="font-display font-bold text-lg text-forest">{money(o.total)}</span>
-                </div>))}
+                    <p className="text-[11px] font-mono font-bold text-forest/45 truncate">{tx?.transactionId || "No transaction ID"} - {pStatus}</p></div>
+                  <Pill value={o.status || (paid ? "Confirmed" : "Pending")} /><span className="font-display font-bold text-lg text-forest">{money(o.total)}</span>
+                </div>);
+              })}
               <div className="border-t border-dashed border-forest/20 pt-3 flex justify-between items-center">
-                <span className="text-[10px] font-extrabold tracking-widest uppercase text-forest/45">{result === "success" ? "Paid" : "Total"}</span>
+                <span className="text-[10px] font-extrabold tracking-widest uppercase text-forest/45">{paid ? "Paid" : "Total"}</span>
                 <span className="font-display font-bold text-2xl text-forest">{money(payment.total)}</span></div>
             </motion.div>)}
           <div className="flex flex-wrap justify-center gap-2.5 mt-8">
-            {result === "success"
+            {paid
               ? <><Link href="/dashboard/orders" className={btnPrimary}><PackageCheck className="w-4 h-4" /> Track my order</Link>
                   <Link href="/shop" className={btnGhost}>Keep shopping</Link></>
               : <><Link href="/dashboard/checkout" className={btnPrimary}><RotateCcw className="w-4 h-4" /> Back to checkout</Link>

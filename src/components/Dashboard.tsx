@@ -81,13 +81,14 @@ export default function Dashboard({ ctx }: { ctx: any }) {
   const [form, setForm] = useState<any>(blank);
   const [coupon, setCoupon] = useState({ code: "", percent: "10", maxDiscount: "200", minOrder: "500", usageLimit: "100", expires: "2027-12-31" });
   const [profile, setProfile] = useState<any>(() => ({ name: user.name, photoUrl: user.photoUrl || "", phone: user.phone || "", address: user.address || "" }));
-  const [checkout, setCheckout] = useState<any>(() => ({ name: user.name, phone: user.phone || "", address: user.address || "", slot: "As soon as possible", method: "SSLCommerz", instructions: "" }));
+  const [checkout, setCheckout] = useState<any>(() => ({ name: user.name, phone: user.phone || "", address: user.address || "", slot: "As soon as possible", method: "Stripe", instructions: "" }));
   const [couponCode, setCouponCode] = useState("");
   const [applied, setApplied] = useState<{ code: string; discount: number; len: number } | null>(null);
   const [storeForm, setStoreForm] = useState<any>(null);
   const activeCoupon = applied && applied.len === cart.length ? applied : null;
   const [gateway, setGateway] = useState<any>(null);
   const [gatewayCard, setGatewayCard] = useState({ number: "4111 1111 1111 1111", expiry: "12/28", cvc: "123", method: "card" });
+  const sandboxGateway = process.env.NEXT_PUBLIC_ENABLE_PAYMENT_SANDBOX === "1";
   const [theme, setTheme] = useState<"light" | "dark">("light");
   useEffect(() => { try { const d = localStorage.getItem("gb_theme") === "dark"; setTheme(d ? "dark" : "light"); document.documentElement.classList.toggle("dark", d); } catch {} }, []);
   function toggleTheme() { const next = theme === "dark" ? "light" : "dark"; setTheme(next); try { localStorage.setItem("gb_theme", next); } catch {} document.documentElement.classList.toggle("dark", next === "dark"); document.documentElement.style.colorScheme = next === "dark" ? "dark" : "light"; }
@@ -111,7 +112,7 @@ export default function Dashboard({ ctx }: { ctx: any }) {
     checkout: ["Checkout", "Tell us where it's going, then pay however suits you."],
     orders: [user.role === "manager" ? "Manage Orders" : "My Orders", user.role === "manager" ? "Confirm, prepare and send orders out for delivery." : "Track every delivery from the shelf to your door."],
     wishlist: ["Wishlist", "The things you keep meaning to buy, kept safe."],
-    store: ["My Store", "Every product on your shelves — and only yours."],
+    store: ["My Store", "Every product on your shelves G�� and only yours."],
     "add-product": ["Add a Product", "It appears in the shop the moment you save it."],
     managers: ["Store Managers", "Activate or deactivate the people running your stores."],
     transactions: ["Transactions", "Every SSLCommerz and cash-on-delivery payment."],
@@ -156,7 +157,7 @@ export default function Dashboard({ ctx }: { ctx: any }) {
               <ImagePlus className="w-4 h-4" /> Upload an image
               <input type="file" accept="image/*" className="hidden" onChange={e => uploadImage(e, set, "image", f)} />
             </label>
-            <input className={input} placeholder="…or paste an image URL" value={f.image?.startsWith("data:") ? "" : f.image} onChange={e => set({ ...f, image: e.target.value })} />
+            <input className={input} placeholder="GǪor paste an image URL" value={f.image?.startsWith("data:") ? "" : f.image} onChange={e => set({ ...f, image: e.target.value })} />
           </div>
         </div>
       </div>
@@ -168,13 +169,13 @@ export default function Dashboard({ ctx }: { ctx: any }) {
       <div><label className={label}>Store name</label>
         <input className={`${input} bg-parchment/60 font-bold text-forest`} value={dash?.store?.name || "Your store"} disabled /></div>
       <div className="sm:col-span-2"><label className={label}>Description</label>
-        <textarea rows={3} className={input} placeholder="Where it comes from, how it tastes, how long it keeps…" value={f.description} onChange={e => set({ ...f, description: e.target.value })} /></div>
-      <div><label className={label}>Price (৳) *</label>
+        <textarea rows={3} className={input} placeholder="Where it comes from, how it tastes, how long it keepsGǪ" value={f.description} onChange={e => set({ ...f, description: e.target.value })} /></div>
+      <div><label className={label}>Price (a��) *</label>
         <input type="number" min="1" className={input} value={f.price} onChange={e => set({ ...f, price: e.target.value })} /></div>
-      <div><label className={label}>Discounted price (৳)</label>
+      <div><label className={label}>Discounted price (a��)</label>
         <input type="number" min="0" className={input} placeholder="Optional" value={f.discountPrice ?? ""} onChange={e => set({ ...f, discountPrice: e.target.value })} /></div>
       <div><label className={label}>Unit</label>
-        <input className={input} placeholder="1 kg, 500 g, 12 pcs…" value={f.unit} onChange={e => set({ ...f, unit: e.target.value })} /></div>
+        <input className={input} placeholder="1 kg, 500 g, 12 pcsGǪ" value={f.unit} onChange={e => set({ ...f, unit: e.target.value })} /></div>
       <div><label className={label}>Stock quantity</label>
         <input type="number" min="0" className={input} value={f.stock} onChange={e => set({ ...f, stock: e.target.value })} /></div>
       <label className="sm:col-span-2 flex items-center gap-3 bg-limelight/60 rounded-2xl px-4 py-3 cursor-pointer">
@@ -188,23 +189,23 @@ export default function Dashboard({ ctx }: { ctx: any }) {
     [Users, "Total customers", stats.customers, "", "forest"], [Store, "Store managers", stats.managers, "", "lime"],
     [Home, "Total stores", stats.stores, "", "carrot"], [Package, "Total products", stats.products, "", "lime"],
     [ClipboardList, "Total orders", stats.orders, "", "forest"], [Clock, "Pending orders", stats.pending, "", "carrot"],
-    [PackageCheck, "Delivered orders", stats.delivered, "", "lime"], [CircleDollarSign, "Revenue (paid)", stats.revenue, "৳", "tomato"],
+    [PackageCheck, "Delivered orders", stats.delivered, "", "lime"], [CircleDollarSign, "Revenue (paid)", stats.revenue, "a��", "tomato"],
   ] : user.role === "manager" ? [
     [Package, "Total products", stats.products, "", "forest"], [Boxes, "Available products", stats.availableProducts, "", "lime"],
     [TriangleAlert, "Low stock", stats.lowStock, "", "carrot"], [X, "Out of stock", stats.outOfStock, "", "tomato"],
     [ClipboardList, "Total orders", stats.orders, "", "forest"], [Clock, "Pending orders", stats.pending, "", "carrot"],
-    [PackageCheck, "Completed orders", stats.delivered, "", "lime"], [TrendingUp, "Total sales (paid)", stats.revenue, "৳", "tomato"],
+    [PackageCheck, "Completed orders", stats.delivered, "", "lime"], [TrendingUp, "Total sales (paid)", stats.revenue, "a��", "tomato"],
   ] : [
     [ClipboardList, "Total orders", stats.orders, "", "forest"], [Clock, "Pending orders", stats.pending, "", "carrot"],
     [Truck, "On the way / preparing", stats.active, "", "lime"], [PackageCheck, "Completed orders", stats.delivered, "", "lime"],
     [X, "Cancelled orders", stats.cancelled, "", "tomato"], [ShoppingBasket, "Items in basket", math.count, "", "forest"],
-    [Heart, "Wishlist items", wish.length, "", "tomato"], [CircleDollarSign, "Average order", stats.avgOrder, "৳", "carrot"],
+    [Heart, "Wishlist items", wish.length, "", "tomato"], [CircleDollarSign, "Average order", stats.avgOrder, "a��", "carrot"],
   ];
 
   const orderTable = (rows: any[], managerMode = false, keySeed = "all") => {
     const list = dedupeBy(rows, (o: any) => o.id, (o: any) => o.orderNumber, (o: any) => `${o.createdAt ?? ""}-${o.customerName ?? ""}-${o.total ?? ""}`);
     return list.length === 0
-    ? <Empty icon={ClipboardList} title="No orders here yet" copy={managerMode ? "When a customer checks out from your store, the order lands here instantly." : "Your first basket is one browse away — the tomatoes are particularly good this week."}
+    ? <Empty icon={ClipboardList} title="No orders here yet" copy={managerMode ? "When a customer checks out from your store, the order lands here instantly." : "Your first basket is one browse away G�� the tomatoes are particularly good this week."}
         action={<Link href="/shop" className={btnPrimary}>Browse the shop <ArrowRight className="w-4 h-4" /></Link>} />
     : <div className="overflow-x-auto -mx-5 px-5"><table className="w-full text-sm min-w-[760px]">
         <thead><tr className="text-left text-[10px] font-extrabold tracking-[0.16em] uppercase text-forest/40 border-b-2 border-forest/8">
@@ -218,7 +219,7 @@ export default function Dashboard({ ctx }: { ctx: any }) {
               ? <><p className="font-bold text-forest">{o.customerName}</p><p className="text-[11px] text-forest/45 font-semibold">{o.phone}</p></>
               : <><p className="font-bold text-forest">{o.storeName}</p><p className="text-[11px] text-forest/45 font-semibold">{o.storeArea}</p></>}</td>
             <td className="py-4 pr-4 font-semibold text-forest/60 whitespace-nowrap">{dateOf(o.createdAt)}</td>
-            <td className="py-4 pr-4"><div className="flex -space-x-2.5">{o.items.slice(0, 4).map((it: any, idx: number) => <img key={uniqKey({ id: it.productId ?? it.id, name: it.name }, idx, "item")} src={it.image} alt={it.name} title={`${it.name} × ${it.qty}`} className="w-9 h-9 rounded-xl object-cover border-2 border-white" />)}</div>
+            <td className="py-4 pr-4"><div className="flex -space-x-2.5">{o.items.slice(0, 4).map((it: any, idx: number) => <img key={uniqKey({ id: it.productId ?? it.id, name: it.name }, idx, "item")} src={it.image} alt={it.name} title={`${it.name} +� ${it.qty}`} className="w-9 h-9 rounded-xl object-cover border-2 border-white" />)}</div>
               <p className="text-[11px] font-semibold text-forest/45 mt-1">{o.items.reduce((a: number, x: any) => a + x.qty, 0)} items</p></td>
             <td className="py-4 pr-4 font-display font-bold text-lg text-forest whitespace-nowrap">{money(o.total)}</td>
             <td className="py-4 pr-4"><Pill value={o.paymentStatus} /><p className="text-[10px] font-bold text-forest/40 mt-1">{o.paymentMethod}</p></td>
@@ -243,12 +244,12 @@ export default function Dashboard({ ctx }: { ctx: any }) {
           <ul className="space-y-2.5">{o.items.map((it: any, idx: number) => (
             <li key={uniqKey({ id: it.productId ?? it.id, name: it.name }, idx, "item")} className="flex items-center gap-3">
               <img src={it.image} alt="" className="w-11 h-11 rounded-xl object-cover" />
-              <span className="flex-1 text-sm font-bold text-forest">{it.name}<span className="block text-[11px] text-forest/45 font-semibold">{it.unit} × {it.qty}</span></span>
+              <span className="flex-1 text-sm font-bold text-forest">{it.name}<span className="block text-[11px] text-forest/45 font-semibold">{it.unit} +� {it.qty}</span></span>
               <span className="font-extrabold text-forest text-sm">{money(it.price * it.qty)}</span>
             </li>))}</ul>
           <div className="border-t border-dashed border-forest/20 mt-4 pt-3 space-y-1 text-sm font-semibold text-forest/65">
             <p className="flex justify-between"><span>Subtotal</span><span>{money(o.subtotal)}</span></p>
-            {o.discount > 0 && <p className="flex justify-between text-moss"><span>Coupon {o.coupon}</span><span>−{money(o.discount)}</span></p>}
+            {o.discount > 0 && <p className="flex justify-between text-moss"><span>Coupon {o.coupon}</span><span>G��{money(o.discount)}</span></p>}
             <p className="flex justify-between"><span>Delivery</span><span>{o.delivery ? money(o.delivery) : "Free"}</span></p>
             <p className="flex justify-between font-display font-bold text-lg text-forest pt-1"><span>Total</span><span>{money(o.total)}</span></p>
           </div>
@@ -256,7 +257,7 @@ export default function Dashboard({ ctx }: { ctx: any }) {
         <div>
           <p className="text-[10px] font-extrabold tracking-[0.18em] uppercase text-forest/45 mb-3">Delivery</p>
           <p className="flex gap-2 text-sm font-semibold text-forest/70"><MapPin className="w-4 h-4 text-leaf shrink-0 mt-0.5" />{o.address}</p>
-          <p className="flex gap-2 text-sm font-semibold text-forest/70 mt-2"><Phone className="w-4 h-4 text-leaf shrink-0" />{o.customerName} · {o.phone}</p>
+          <p className="flex gap-2 text-sm font-semibold text-forest/70 mt-2"><Phone className="w-4 h-4 text-leaf shrink-0" />{o.customerName} -+ {o.phone}</p>
           <p className="flex gap-2 text-sm font-semibold text-forest/70 mt-2"><Clock className="w-4 h-4 text-leaf shrink-0" />{o.slot}</p>
           {o.status !== "Cancelled" && <div className="mt-6">
             <div className="flex items-center">
@@ -290,11 +291,11 @@ export default function Dashboard({ ctx }: { ctx: any }) {
   );
 
   const summary = (checkoutMode = false) => (
-    <Panel title="Order summary" sub={math.groups.length > 1 ? "Split by store — each kitchen packs its own bag" : undefined}>
+    <Panel title="Order summary" sub={math.groups.length > 1 ? "Split by store G�� each kitchen packs its own bag" : undefined}>
       <div className="space-y-3 text-sm font-semibold text-forest/70">
         <p className="flex justify-between"><span>Items ({math.count})</span><span className="text-forest font-extrabold">{money(math.subtotal)}</span></p>
-        {math.savings > 0 && <p className="flex justify-between text-moss"><span>Store discounts</span><span>−{money(math.savings)} saved</span></p>}
-        {activeCoupon && <p className="flex justify-between text-moss"><span>Coupon {activeCoupon.code}</span><span>−{money(activeCoupon.discount)}</span></p>}
+        {math.savings > 0 && <p className="flex justify-between text-moss"><span>Store discounts</span><span>G��{money(math.savings)} saved</span></p>}
+        {activeCoupon && <p className="flex justify-between text-moss"><span>Coupon {activeCoupon.code}</span><span>G��{money(activeCoupon.discount)}</span></p>}
         {math.groups.map(g => (
           <div key={g.name}>
             <p className="flex justify-between"><span className="flex items-center gap-1.5"><Truck className="w-3.5 h-3.5 text-leaf" />{g.name} delivery</span>
@@ -313,7 +314,7 @@ export default function Dashboard({ ctx }: { ctx: any }) {
             <input className={input + " !pl-10 uppercase"} placeholder="FRESH10" value={couponCode} onChange={e => setCouponCode(e.target.value)} /></div>
           <button className={btnGhost + " !px-5"} disabled={busy === "coupon"} onClick={() => act("coupon", async () => {
             const r = await call("/api/orders", "POST", { action: "coupon", code: couponCode, subtotal: math.subtotal });
-            setApplied({ code: r.code, discount: r.discount, len: cart.length }); notify(`${r.code} applied — ${money(r.discount)} off.`);
+            setApplied({ code: r.code, discount: r.discount, len: cart.length }); notify(`${r.code} applied G�� ${money(r.discount)} off.`);
           })}>{busy === "coupon" ? <Spinner /> : "Apply"}</button>
         </div>
       )}
@@ -336,12 +337,12 @@ export default function Dashboard({ ctx }: { ctx: any }) {
         <StatCard key={l} icon={ic} label={l} value={v} prefix={p} tone={t} i={i} />)}</div>
       <div className="grid xl:grid-cols-5 gap-5">
         <Panel className="xl:col-span-3" title={user.role === "customer" ? "Your spending, last 7 days" : "Sales, last 7 days"}
-          sub="Aggregated in SQL from live orders — hover a bar for detail"
+          sub="Aggregated in SQL from live orders G�� hover a bar for detail"
           right={<Pill value="Active" />}>
           <BarChart data={dash?.series || []} />
         </Panel>
         <Panel className="xl:col-span-2" title="Orders by status" sub="Every status the kitchen can set">
-          {(dash?.byStatus || []).length ? <Donut data={dash.byStatus} /> : <p className="text-sm font-semibold text-forest/50 py-10 text-center">No orders yet — the chart fills itself in as they arrive.</p>}
+          {(dash?.byStatus || []).length ? <Donut data={dash.byStatus} /> : <p className="text-sm font-semibold text-forest/50 py-10 text-center">No orders yet G�� the chart fills itself in as they arrive.</p>}
         </Panel>
       </div>
       <div className="grid xl:grid-cols-5 gap-5">
@@ -355,9 +356,9 @@ export default function Dashboard({ ctx }: { ctx: any }) {
           {user.role === "customer" ? <div className="space-y-4">
             <div className="bg-cream rounded-[20px] p-4 flex items-center gap-4">
               <span className="w-12 h-12 rounded-2xl bg-forest text-lime grid place-items-center"><ShoppingBasket className="w-5 h-5" /></span>
-              <div className="flex-1"><p className="font-display font-bold text-xl text-forest">{math.count} items · {money(math.subtotal)}</p>
+              <div className="flex-1"><p className="font-display font-bold text-xl text-forest">{math.count} items -+ {money(math.subtotal)}</p>
                 <p className="text-xs font-semibold text-forest/50">{cart.length ? `From ${math.groups.length} store${math.groups.length > 1 ? "s" : ""}` : "Your basket is empty"}</p></div>
-              <button onClick={() => goTab(cart.length ? "checkout" : "cart")} className="text-xs font-extrabold text-moss">Open →</button>
+              <button onClick={() => goTab(cart.length ? "checkout" : "cart")} className="text-xs font-extrabold text-moss">Open G��</button>
             </div>
             <button onClick={() => openAI("Build me a weekly shopping list for a family of four")} className="w-full text-left bg-forest text-cream rounded-[20px] p-5 group">
               <Sparkles className="w-6 h-6 text-lime" />
@@ -367,14 +368,14 @@ export default function Dashboard({ ctx }: { ctx: any }) {
             </button>
             <Link href="/shop?offers=1" className="flex items-center gap-4 bg-lime/70 rounded-[20px] p-4">
               <BadgePercent className="w-7 h-7 text-forest" />
-              <span className="text-sm font-extrabold text-forest">FRESH10 takes 10% off orders over ৳500<span className="block text-xs font-semibold text-forest/60">Free delivery once a store&apos;s basket passes ৳1,500</span></span>
+              <span className="text-sm font-extrabold text-forest">FRESH10 takes 10% off orders over a��500<span className="block text-xs font-semibold text-forest/60">Free delivery once a store&apos;s basket passes a��1,500</span></span>
             </Link>
           </div> : <ul className="space-y-3.5">
             {dedupeBy(dash?.byCategory, (c: any) => c.category, (c: any) => `${c.category ?? ""}-${c.storeId ?? ""}`).map((c: any, i: number) => {
               const max = Math.max(...dedupeBy(dash?.byCategory, (c: any) => c.category, (c: any) => `${c.category ?? ""}-${c.storeId ?? ""}`).map((x: any) => x.stock), 1);
               return <li key={uniqKey(c, i, "category")}>
                 <div className="flex justify-between text-sm font-bold text-forest"><span>{c.category}</span>
-                  <span className="text-forest/50 text-xs">{c.products} products · {c.stock} in stock · {c.sold} sold</span></div>
+                  <span className="text-forest/50 text-xs">{c.products} products -+ {c.stock} in stock -+ {c.sold} sold</span></div>
                 <div className="h-2.5 bg-parchment rounded-full overflow-hidden mt-1.5">
                   <motion.div className={`h-full rounded-full ${c.stock < 40 ? "bg-carrot" : "bg-moss"}`} initial={{ width: 0 }}
                     whileInView={{ width: `${c.stock / max * 100}%` }} viewport={{ once: true }} transition={{ duration: 0.9, delay: i * 0.07, ease: EASE }} /></div>
@@ -400,7 +401,7 @@ export default function Dashboard({ ctx }: { ctx: any }) {
                 <div className="flex-1 min-w-40">
                   <p className="text-[10px] font-extrabold tracking-widest uppercase text-leaf">{i.category}</p>
                   <h4 className="font-display font-semibold text-lg text-forest leading-tight">{i.name}</h4>
-                  <p className="text-xs font-semibold text-forest/50 flex items-center gap-1 mt-0.5"><Store className="w-3 h-3" />{i.storeName} · {i.unit}</p>
+                  <p className="text-xs font-semibold text-forest/50 flex items-center gap-1 mt-0.5"><Store className="w-3 h-3" />{i.storeName} -+ {i.unit}</p>
                   <p className="text-sm font-extrabold text-forest mt-1.5">{money(priceOf(i))}
                     {i.discountPrice && <span className="text-forest/35 line-through font-bold ml-2">{money(i.price)}</span>}</p>
                 </div>
@@ -417,43 +418,45 @@ export default function Dashboard({ ctx }: { ctx: any }) {
                   className="w-9 h-9 grid place-items-center rounded-full text-forest/35 hover:text-tomato hover:bg-tomato/10 transition"><Trash2 className="w-4 h-4" /></motion.button>
               </motion.li>))}</AnimatePresence>
           </ul>
-          <Link href="/shop" className="inline-flex items-center gap-2 text-sm font-extrabold text-moss mt-3">← Keep shopping</Link>
+          <Link href="/shop" className="inline-flex items-center gap-2 text-sm font-extrabold text-moss mt-3">G�� Keep shopping</Link>
         </Panel>
         <div className="space-y-4 xl:sticky xl:top-6">{summary()}
           <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={() => goTab("checkout")} className={btnPrimary + " w-full !py-4"}>
             Proceed to checkout <ArrowRight className="w-4 h-4" /></motion.button>
-          <p className="flex items-center justify-center gap-2 text-[11px] font-bold text-forest/45 text-center"><ShieldCheck className="w-3.5 h-3.5 text-leaf" /> SSLCommerz secured · Cash on delivery available</p>
+          <p className="flex items-center justify-center gap-2 text-[11px] font-bold text-forest/45 text-center"><ShieldCheck className="w-3.5 h-3.5 text-leaf" /> SSLCommerz secured -+ Cash on delivery available</p>
         </div>
       </div>;
   } else if (tab === "checkout") {
     content = cart.length === 0
-      ? <Empty icon={ShoppingBasket} title="There's nothing to check out" copy="Add a few things to your basket first — then this page will take your delivery address and payment."
+      ? <Empty icon={ShoppingBasket} title="There's nothing to check out" copy="Add a few things to your basket first G�� then this page will take your delivery address and payment."
           action={<Link href="/shop" className={btnPrimary}>Browse the shop</Link>} />
       : checkout && <form className="grid xl:grid-cols-3 gap-5 items-start" onSubmit={e => {
         e.preventDefault();
         act("place", async () => {
+          if (checkout.method === "SSLCommerz") { notify("SSLCommerz is under construction. Please use Stripe or Cash on Delivery.", "error"); return; }
           const r = await call("/api/orders", "POST", { ...checkout, coupon: activeCoupon?.code || "" });
           if (r.gatewayUrl) { window.location.href = r.gatewayUrl; return; }
           if (r.placed) {
             setCart([]); setApplied(null); await loadDash(); goTab("orders");
             notify(`Order ${r.orders.map((o: any) => o.orderNumber).join(" & ")} placed. Pay ${money(r.total)} at the door.`);
-          } else setGateway(r);
+          } else if (sandboxGateway) setGateway(r);
+          else notify("Payment session could not be started. Please try Stripe or Cash on Delivery.", "error");
         });
       }}>
         <div className="xl:col-span-2 space-y-5">
-          <Panel title="1 · Delivery address" sub="The rider uses exactly what you write here">
+          <Panel title="1 -+ Delivery address" sub="The rider uses exactly what you write here">
             <div className="grid sm:grid-cols-2 gap-4">
               <div><label className={label}>Customer name *</label><input required className={input} value={checkout.name} onChange={e => setCheckout({ ...checkout, name: e.target.value })} /></div>
               <div><label className={label}>Contact number *</label><input required className={input} placeholder="01XXX-XXXXXX" value={checkout.phone} onChange={e => setCheckout({ ...checkout, phone: e.target.value })} /></div>
               <div className="sm:col-span-2"><label className={label}>Delivery address *</label>
-                <textarea required rows={2} className={input} placeholder="Flat, house, road, area — and a landmark helps" value={checkout.address} onChange={e => setCheckout({ ...checkout, address: e.target.value })} /></div>
+                <textarea required rows={2} className={input} placeholder="Flat, house, road, area G�� and a landmark helps" value={checkout.address} onChange={e => setCheckout({ ...checkout, address: e.target.value })} /></div>
               <div className="sm:col-span-2"><label className={label}>Note for the rider</label>
-                <input className={input} placeholder="Ring twice, the bell is temperamental…" value={checkout.instructions} onChange={e => setCheckout({ ...checkout, instructions: e.target.value })} /></div>
+                <input className={input} placeholder="Ring twice, the bell is temperamentalGǪ" value={checkout.instructions} onChange={e => setCheckout({ ...checkout, instructions: e.target.value })} /></div>
             </div>
           </Panel>
-          <Panel title="2 · When should it arrive?">
+          <Panel title="2 -+ When should it arrive?">
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              {["As soon as possible", "Today · 12–2pm", "Today · 4–6pm", "Tomorrow · 7–9am"].map(s => (
+              {["As soon as possible", "Today -+ 12G��2pm", "Today -+ 4G��6pm", "Tomorrow -+ 7G��9am"].map(s => (
                 <button type="button" key={s} onClick={() => setCheckout({ ...checkout, slot: s })}
                   className={`relative rounded-[18px] border-2 p-4 text-left transition ${checkout.slot === s ? "border-moss bg-limelight/60" : "border-forest/10 hover:border-forest/30"}`}>
                   <Clock className={`w-5 h-5 ${checkout.slot === s ? "text-moss" : "text-forest/35"}`} />
@@ -462,18 +465,24 @@ export default function Dashboard({ ctx }: { ctx: any }) {
                 </button>))}
             </div>
           </Panel>
-          <Panel title="3 · Payment" sub="Totals are recalculated on the server from database prices">
+          <Panel title="3 - Payment" sub="Totals are recalculated on the server from database prices">
             <div className="grid sm:grid-cols-3 gap-3">
-              {[[CreditCard, "SSLCommerz", "bKash, Nagad, cards and internet banking through Bangladesh's standard gateway."],
-                [ShieldCheck, "Stripe", "International cards via Stripe Checkout when STRIPE_SECRET_KEY is configured."],
-                [Banknote, "Cash on Delivery", "Pay the rider when the bags are in your hands and you've checked the eggs."]].map(([Icon, name, copy]: any) => (
-                <button type="button" key={name} onClick={() => setCheckout({ ...checkout, method: name })}
-                  className={`relative rounded-[20px] border-2 p-5 text-left transition ${checkout.method === name ? "border-moss bg-limelight/60" : "border-forest/10 hover:border-forest/30"}`}>
+              {[
+                { icon: CreditCard, name: "SSLCommerz", copy: "Bangladesh gateway integration is under construction.", disabled: true, badge: "Under construction" },
+                { icon: ShieldCheck, name: "Stripe", copy: "Pay securely with Stripe Checkout (cards/wallets configured on server).", disabled: false },
+                { icon: Banknote, name: "Cash on Delivery", copy: "Pay the rider when the bags are in your hands and you've checked the eggs.", disabled: false },
+              ].map((opt) => {
+                const Icon = opt.icon; const selected = checkout.method === opt.name;
+                return (
+                <button type="button" key={opt.name} disabled={opt.disabled}
+                  onClick={() => { if (!opt.disabled) setCheckout({ ...checkout, method: opt.name }); }}
+                  className={'relative rounded-[20px] border-2 p-5 text-left transition ' + (selected ? 'border-moss bg-limelight/60' : 'border-forest/10 hover:border-forest/30') + ' ' + (opt.disabled ? 'opacity-60 cursor-not-allowed bg-parchment/50' : '')}>
                   <Icon className="w-7 h-7 text-moss" />
-                  <span className="block font-display font-semibold text-lg text-forest mt-2.5">{name}</span>
-                  <span className="block text-xs font-semibold text-forest/55 mt-1 leading-relaxed">{copy}</span>
-                  {checkout.method === name && <motion.span layoutId="pay-check" className="absolute top-3 right-3 w-6 h-6 rounded-full bg-moss text-lime grid place-items-center"><Check className="w-3.5 h-3.5" strokeWidth={3.5} /></motion.span>}
-                </button>))}
+                  <span className="flex items-center gap-2 font-display font-semibold text-lg text-forest mt-2.5">{opt.name}{opt.badge && <span className="text-[9px] font-extrabold tracking-widest uppercase bg-carrot/15 text-[#9a5a08] px-2 py-1 rounded-full">{opt.badge}</span>}</span>
+                  <span className="block text-xs font-semibold text-forest/55 mt-1 leading-relaxed">{opt.copy}</span>
+                  {selected && !opt.disabled && <motion.span layoutId="pay-check" className="absolute top-3 right-3 w-6 h-6 rounded-full bg-moss text-lime grid place-items-center"><Check className="w-3.5 h-3.5" strokeWidth={3.5} /></motion.span>}
+                </button>);
+              })}
             </div>
           </Panel>
         </div>
@@ -481,14 +490,14 @@ export default function Dashboard({ ctx }: { ctx: any }) {
           <Panel title="Your basket">
             <ul className="space-y-2.5 max-h-52 overflow-y-auto pr-1">{cart.map((i: any) => (
               <li key={i.id} className="flex items-center gap-2.5 text-sm"><img src={i.image} alt="" className="w-9 h-9 rounded-lg object-cover" />
-                <span className="flex-1 font-bold text-forest leading-tight">{i.name}<span className="block text-[10px] text-forest/45">{i.storeName} · ×{i.qty}</span></span>
+                <span className="flex-1 font-bold text-forest leading-tight">{i.name}<span className="block text-[10px] text-forest/45">{i.storeName} -+ +�{i.qty}</span></span>
                 <span className="font-extrabold text-forest">{money(priceOf(i) * i.qty)}</span></li>))}</ul>
           </Panel>
           {summary(true)}
           <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} disabled={busy === "place"} className={btnPrimary + " w-full !py-4 !text-base"}>
-            {busy === "place" ? <><Spinner /> Placing your order…</> : checkout.method === "SSLCommerz" ? <><ShieldCheck className="w-5 h-5" /> Pay {money(math.total)} securely</> : <>Place order · {money(math.total)}</>}
+            {busy === "place" ? <><Spinner /> Placing your orderGǪ</> : checkout.method === "SSLCommerz" ? <><ShieldCheck className="w-5 h-5" /> Pay {money(math.total)} securely</> : <>Place order -+ {money(math.total)}</>}
           </motion.button>
-          <p className="text-[11px] font-semibold text-forest/45 text-center leading-relaxed">Try <b className="text-moss">FRESH10</b> for 10% off over ৳500. Stock is reserved the moment your order is confirmed.</p>
+          <p className="text-[11px] font-semibold text-forest/45 text-center leading-relaxed">Try <b className="text-moss">FRESH10</b> for 10% off over a��500. Stock is reserved the moment your order is confirmed.</p>
         </div>
       </form>;
   } else if (tab === "orders") {
@@ -502,7 +511,7 @@ export default function Dashboard({ ctx }: { ctx: any }) {
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={orderFilter} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2, ease: EASE }}>
           {rows.length === 0
-            ? <Empty icon={ClipboardList} title={`No ${orderFilter.toLowerCase()} orders`} copy="Nothing is sitting in this status right now — that's usually good news." />
+            ? <Empty icon={ClipboardList} title={`No ${orderFilter.toLowerCase()} orders`} copy="Nothing is sitting in this status right now G�� that's usually good news." />
             : orderTable(rows, user.role === "manager", orderFilter)}
         </motion.div>
       </AnimatePresence>
@@ -511,7 +520,7 @@ export default function Dashboard({ ctx }: { ctx: any }) {
   } else if (tab === "wishlist") {
     const items = dedupeBy(products, (p: any) => p.id, (p: any) => p.slug, (p: any) => `${p.name ?? ""}-${p.storeId ?? ""}`).filter((p: any) => wish.includes(p.id));
     content = items.length === 0
-      ? <Empty icon={Heart} title="No favourites saved yet" copy="Tap the heart on any product and it'll wait for you here — handy for the weekly staples."
+      ? <Empty icon={Heart} title="No favourites saved yet" copy="Tap the heart on any product and it'll wait for you here G�� handy for the weekly staples."
           action={<Link href="/shop" className={btnPrimary}>Find some favourites</Link>} />
       : <motion.div layout className="grid sm:grid-cols-2 xl:grid-cols-4 gap-5">
           <AnimatePresence>{items.map((p: any, i: number) => <ProductCard key={uniqKey(p, i, "wish")} p={p} index={i} onAdd={addToCart} onWish={toggleWish} wished />)}</AnimatePresence></motion.div>;
@@ -528,7 +537,7 @@ export default function Dashboard({ ctx }: { ctx: any }) {
             <p className="text-xs text-cream/60 font-bold mt-2.5 flex flex-wrap gap-4">
               <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5 text-lime" />{dash.store.address}</span>
               <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5 text-lime" />{dash.store.deliveryTime}</span>
-              <span>★ {dash.store.rating}</span></p></div>
+              <span>G�� {dash.store.rating}</span></p></div>
           <button onClick={() => goTab("add-product")} className="inline-flex items-center gap-2 rounded-full bg-lime text-forest font-extrabold text-sm px-5 py-3 shadow-xl hover:bg-limelight transition"><Plus className="w-4 h-4" strokeWidth={3} /> Add product</button>
         </div></motion.div>}
       {dash?.store && storeForm && <Panel title="Store profile" sub="Edit your assigned store details (server-scoped).">
@@ -549,7 +558,7 @@ export default function Dashboard({ ctx }: { ctx: any }) {
       </Panel>}
       <Panel title={`${mine.length} products on your shelves`} sub="Edits and deletions are restricted to your own store on the server, too"
         right={<div className="relative"><Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-forest/35" />
-          <input className={input + " !pl-10 !py-2.5 w-60"} placeholder="Search your shelves…" value={search} onChange={e => setSearch(e.target.value)} /></div>}>
+          <input className={input + " !pl-10 !py-2.5 w-60"} placeholder="Search your shelvesGǪ" value={search} onChange={e => setSearch(e.target.value)} /></div>}>
         {mine.length === 0 ? <Empty icon={Package} title="Nothing on this shelf" copy="Add your first product, or clear the search to see everything you stock."
             action={<button onClick={() => goTab("add-product")} className={btnPrimary}>Add a product</button>} />
         : <div className="overflow-x-auto -mx-5 px-5"><table className="w-full text-sm min-w-[820px]">
@@ -586,16 +595,16 @@ export default function Dashboard({ ctx }: { ctx: any }) {
         }); }}>
           {productFields(form, setForm)}
           <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} disabled={busy === "add"} className={btnPrimary + " w-full !py-4 mt-6"}>
-            {busy === "add" ? <><Spinner /> Saving to the database…</> : <><Sprout className="w-4 h-4" /> Add Product</>}</motion.button>
+            {busy === "add" ? <><Spinner /> Saving to the databaseGǪ</> : <><Sprout className="w-4 h-4" /> Add Product</>}</motion.button>
         </form>
       </Panel>
       <div className="xl:sticky xl:top-6">
-        <p className="text-[10px] font-extrabold tracking-[0.2em] uppercase text-forest/45 mb-3 px-1">Live preview — what customers see</p>
+        <p className="text-[10px] font-extrabold tracking-[0.2em] uppercase text-forest/45 mb-3 px-1">Live preview G�� what customers see</p>
         <ProductCard p={{ id: 0, name: form.name || "Your product name", category: form.category, unit: form.unit || "1 kg",
           price: Number(form.price || 0) || 100, discountPrice: form.discountPrice ? Number(form.discountPrice) : null,
           stock: Number(form.stock || 0), rating: 4.7, sold: 0, storeName: dash?.store?.name || "Your store",
           image: form.image || "https://images.pexels.com/photos/9705821/pexels-photo-9705821.jpeg?auto=compress&cs=tinysrgb&w=900" }}
-          onAdd={() => notify("Save it first — then customers can add it for real.")} onWish={() => {}} wished={false} />
+          onAdd={() => notify("Save it first G�� then customers can add it for real.")} onWish={() => {}} wished={false} />
         <p className="text-xs font-semibold text-forest/50 mt-4 px-1 leading-relaxed">Good listings say where the food came from and how long it keeps. Baskets with a story sell about twice as fast here.</p>
       </div>
     </div>;
@@ -611,7 +620,7 @@ export default function Dashboard({ ctx }: { ctx: any }) {
               <div className="flex-1 min-w-0">
                 <h4 className="font-display font-semibold text-lg text-forest leading-tight">{m.name}</h4>
                 <p className="text-xs font-semibold text-forest/50 truncate">{m.email}</p>
-                <p className="text-xs font-bold text-moss flex items-center gap-1 mt-1"><Store className="w-3.5 h-3.5" />{m.storeName || "No store assigned"}{m.area ? ` • ${m.area}` : ""}</p>
+                <p className="text-xs font-bold text-moss flex items-center gap-1 mt-1"><Store className="w-3.5 h-3.5" />{m.storeName || "No store assigned"}{m.area ? ` G�� ${m.area}` : ""}</p>
               </div>
               <Pill value={m.status || (m.active ? "Active" : "Deactivated")} />
             </div>
@@ -652,9 +661,9 @@ export default function Dashboard({ ctx }: { ctx: any }) {
           ["Unpaid", tx.filter(t => t.status === "Unpaid").reduce((a, t) => a + t.amount, 0), Clock, "carrot"],
           ["Failed", tx.filter(t => t.status === "Failed").length, TriangleAlert, "tomato"],
           ["Transactions", tx.length, Receipt, "lime"]].map(([l, v, ic, t]: any, i: number) =>
-          <StatCard key={l} icon={ic} label={l} value={v} prefix={l === "Paid" || l === "Unpaid" ? "৳" : ""} tone={t} i={i} />)}
+          <StatCard key={l} icon={ic} label={l} value={v} prefix={l === "Paid" || l === "Unpaid" ? "a��" : ""} tone={t} i={i} />)}
       </div>
-      <Panel title="Payment transactions" sub="Transaction ID, order, customer, amount and status — straight from the payments table"
+      <Panel title="Payment transactions" sub="Transaction ID, order, customer, amount and status G�� straight from the payments table"
         right={<div className="flex flex-wrap gap-1.5">{["All", "Paid", "Unpaid", "Failed", "Cancelled"].map(s => (
           <button key={s} onClick={() => setTxFilter(s)} className={`relative text-[11px] font-extrabold px-3.5 py-1.5 rounded-full ${txFilter === s ? "text-lime" : "text-forest/60 hover:text-forest"}`}>
             {txFilter === s && <motion.span layoutId="tx-pill" className="absolute inset-0 bg-forest rounded-full" transition={{ type: "spring", stiffness: 380, damping: 30 }} />}
@@ -688,7 +697,7 @@ export default function Dashboard({ ctx }: { ctx: any }) {
             className="rounded-[22px] overflow-hidden border border-forest/8 bg-cream/50">
             <img src={s.image} alt="" className="h-28 w-full object-cover" />
             <div className="p-4"><h4 className="font-display font-semibold text-lg text-forest">{s.name}</h4>
-              <p className="text-xs font-bold text-forest/50">{s.area} · ★ {s.rating} · {s.deliveryTime}</p>
+              <p className="text-xs font-bold text-forest/50">{s.area} -+ G�� {s.rating} -+ {s.deliveryTime}</p>
               <div className="flex gap-4 mt-3 text-sm"><span><b className="text-forest">{s.products}</b> <span className="text-forest/50 text-xs font-semibold">products</span></span>
                 <span><b className="text-forest">{s.orders}</b> <span className="text-forest/50 text-xs font-semibold">orders</span></span></div>
               <p className="font-display font-bold text-xl text-moss mt-1.5">{money(s.revenue)}</p></div>
@@ -703,12 +712,12 @@ export default function Dashboard({ ctx }: { ctx: any }) {
               <span className="text-xs font-bold text-forest/50">{c.orders} orders</span>
               <span className="font-display font-bold text-forest">{money(c.spent)}</span></li>))}</ul>
         </Panel>
-        <Panel title="Coupons" sub="Validated on the server at checkout — expiry and usage limits included">
+        <Panel title="Coupons" sub="Validated on the server at checkout G�� expiry and usage limits included">
           <ul className="space-y-2.5 mb-5">{couponRows.map((c: any, i: number) => (
             <li key={uniqKey(c, i, "coupon")} className="flex items-center gap-3 bg-lime/45 ticket-edge rounded-2xl px-5 py-3.5">
               <BadgePercent className="w-5 h-5 text-forest shrink-0" />
-              <div className="flex-1"><p className="font-extrabold text-forest tracking-wide">{c.code} <span className="text-moss">· {c.percent}% off</span></p>
-                <p className="text-[11px] font-bold text-forest/55">Min {money(c.minOrder)} · up to {money(c.maxDiscount)} · used {c.used}/{c.usageLimit} · until {c.expires}</p></div>
+              <div className="flex-1"><p className="font-extrabold text-forest tracking-wide">{c.code} <span className="text-moss">-+ {c.percent}% off</span></p>
+                <p className="text-[11px] font-bold text-forest/55">Min {money(c.minOrder)} -+ up to {money(c.maxDiscount)} -+ used {c.used}/{c.usageLimit} -+ until {c.expires}</p></div>
               <button aria-label="Delete coupon" onClick={() => act(`dc${c.id}`, async () => { await call("/api/dashboard", "POST", { action: "delete-coupon", id: c.id }); await loadDash(); notify(`${c.code} removed.`); })}
                 className="text-forest/40 hover:text-tomato transition"><Trash2 className="w-4 h-4" /></button>
             </li>))}</ul>
@@ -734,13 +743,13 @@ export default function Dashboard({ ctx }: { ctx: any }) {
         <p className="text-sm text-cream/65 font-semibold">{user.email}</p>
         <span className="inline-block mt-3 bg-lime text-forest text-[10px] font-extrabold tracking-[0.18em] uppercase px-3.5 py-1.5 rounded-full">
           {user.role === "admin" ? "Administrator" : user.role === "manager" ? "Store Manager" : "Customer"}</span>
-        {dash?.store && <p className="text-sm font-bold text-cream/80 mt-4 flex items-center justify-center gap-1.5"><Store className="w-4 h-4 text-lime" />{dash.store.name} · {dash.store.area}</p>}
+        {dash?.store && <p className="text-sm font-bold text-cream/80 mt-4 flex items-center justify-center gap-1.5"><Store className="w-4 h-4 text-lime" />{dash.store.name} -+ {dash.store.area}</p>}
         <div className="grid grid-cols-3 gap-2 mt-7">
           {[[stats.orders || 0, "Orders"], [stats.delivered || 0, "Delivered"], [stats.pending || 0, "Pending"]].map(([v, l]: any) => (
             <div key={l} className="bg-white/8 rounded-2xl py-3"><p className="font-display font-bold text-xl">{v}</p>
               <p className="text-[9px] font-extrabold tracking-widest uppercase text-cream/50">{l}</p></div>))}
         </div>
-        <p className="text-[11px] font-semibold text-cream/45 mt-6">Signed in with {user.provider === "google" ? "Google" : "email and password"} · JWT session</p>
+        <p className="text-[11px] font-semibold text-cream/45 mt-6">Signed in with {user.provider === "google" ? "Google" : "email and password"} -+ JWT session</p>
       </motion.div>
       <Panel className="xl:col-span-2" title="Your details" sub="Saved to the database and used to prefill checkout">
         <form className="grid sm:grid-cols-2 gap-4" onSubmit={e => { e.preventDefault(); act("profile", async () => {
@@ -766,7 +775,7 @@ export default function Dashboard({ ctx }: { ctx: any }) {
           <div className="sm:col-span-2"><label className={label}>Default delivery address</label>
             <textarea rows={2} className={input} value={profile.address} onChange={e => setProfile({ ...profile, address: e.target.value })} /></div>
           <div className="sm:col-span-2 flex flex-wrap gap-3 pt-1">
-            <button disabled={busy === "profile"} className={btnPrimary}>{busy === "profile" ? <><Spinner /> Saving…</> : <><Check className="w-4 h-4" /> Save changes</>}</button>
+            <button disabled={busy === "profile"} className={btnPrimary}>{busy === "profile" ? <><Spinner /> SavingGǪ</> : <><Check className="w-4 h-4" /> Save changes</>}</button>
             <button type="button" onClick={logout} className="inline-flex items-center gap-2 rounded-full border-2 border-tomato/30 text-tomato font-extrabold text-sm px-5 py-3 hover:bg-tomato hover:text-white transition"><LogOut className="w-4 h-4" /> Log out</button>
           </div>
         </form>
@@ -783,7 +792,7 @@ export default function Dashboard({ ctx }: { ctx: any }) {
           <Avatar user={user} size="w-12 h-12" />
           <div className="min-w-0"><p className="font-extrabold text-sm truncate">{user.name}</p>
             <p className="text-[10px] font-extrabold tracking-[0.16em] uppercase text-lime">
-              {user.role === "admin" ? "Administrator" : user.role === "manager" ? `Manager · ${dash?.store?.name || "Store"}` : "Customer"}</p></div>
+              {user.role === "admin" ? "Administrator" : user.role === "manager" ? `Manager -+ ${dash?.store?.name || "Store"}` : "Customer"}</p></div>
         </div>
         <p className="text-[9px] font-extrabold tracking-[0.24em] uppercase text-cream/35 mt-8 mb-2.5 px-2">Dashboard</p>
         <nav className="space-y-1">
@@ -809,7 +818,7 @@ export default function Dashboard({ ctx }: { ctx: any }) {
         <div className="mt-auto pt-8">
           {user.role === "customer" && <div className="bg-lime text-forest rounded-[20px] p-4 mb-3">
             <BadgePercent className="w-6 h-6" /><p className="font-display font-bold text-lg leading-tight mt-2">10% off with FRESH10</p>
-            <p className="text-[11px] font-bold text-forest/65 mt-1">On any order over ৳500. Free delivery past ৳1,500 per store.</p></div>}
+            <p className="text-[11px] font-bold text-forest/65 mt-1">On any order over a��500. Free delivery past a��1,500 per store.</p></div>}
           <button onClick={toggleTheme} className="w-full flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-extrabold text-cream/70 hover:text-cream hover:bg-white/7 transition">
             {theme === "dark" ? <Sun className="w-[18px] h-[18px] text-lime" /> : <Moon className="w-[18px] h-[18px] text-lime" />} {theme === "dark" ? "Light mode" : "Dark mode"}
           </button>
@@ -873,7 +882,7 @@ export default function Dashboard({ ctx }: { ctx: any }) {
               await call("/api/products", "PUT", editing); setEditing(null); await refreshAll(); notify("Product updated.");
             }); }}>
               {productFields(editing, setEditing)}
-              <button disabled={busy === "edit"} className={btnPrimary + " w-full !py-4 mt-6"}>{busy === "edit" ? <><Spinner /> Saving…</> : "Save changes"}</button>
+              <button disabled={busy === "edit"} className={btnPrimary + " w-full !py-4 mt-6"}>{busy === "edit" ? <><Spinner /> SavingGǪ</> : "Save changes"}</button>
             </form>
           </motion.div>
         </motion.div>}
@@ -903,7 +912,7 @@ export default function Dashboard({ ctx }: { ctx: any }) {
             <div className="bg-forest text-cream p-6 relative">
               <span className="absolute top-4 right-4 text-[9px] font-extrabold tracking-[0.2em] bg-carrot text-forest px-2.5 py-1 rounded-full">SANDBOX</span>
               <p className="flex items-center gap-2 font-display font-bold text-xl"><ShieldCheck className="w-6 h-6 text-lime" /> SSLCommerz</p>
-              <p className="text-xs text-cream/60 font-semibold mt-1">GreenBasket Ltd · {gateway.orders.map((o: any) => o.orderNumber).join(" + ")}</p>
+              <p className="text-xs text-cream/60 font-semibold mt-1">GreenBasket Ltd -+ {gateway.orders.map((o: any) => o.orderNumber).join(" + ")}</p>
               <p className="font-display font-bold text-5xl mt-5">{money(gateway.total)}<span className="text-base text-cream/60 font-sans font-bold ml-2">BDT</span></p>
               <p className="text-[11px] font-mono text-cream/50 mt-2">{gateway.orders[0]?.transactionId}</p>
             </div>
@@ -931,7 +940,7 @@ export default function Dashboard({ ctx }: { ctx: any }) {
               <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} disabled={busy === "pay"}
                 onClick={() => { setBusy("pay"); setTimeout(() => router.push(`/success?group=${gateway.group}`), 900); }}
                 className="w-full bg-moss text-cream font-extrabold rounded-full py-4 mt-5 flex items-center justify-center gap-2 shadow-lg shadow-moss/30">
-                {busy === "pay" ? <><Spinner /> Talking to your bank…</> : <>Pay {money(gateway.total)}</>}</motion.button>
+                {busy === "pay" ? <><Spinner /> Talking to your bankGǪ</> : <>Pay {money(gateway.total)}</>}</motion.button>
               <div className="flex gap-2.5 mt-3">
                 <button onClick={() => router.push(`/fail?group=${gateway.group}`)} className="flex-1 text-xs font-extrabold text-tomato border-2 border-tomato/25 rounded-full py-2.5 hover:bg-tomato hover:text-white transition">Simulate failure</button>
                 <button onClick={() => router.push(`/cancel?group=${gateway.group}`)} className="flex-1 text-xs font-extrabold text-forest/60 border-2 border-forest/12 rounded-full py-2.5 hover:bg-parchment transition">Cancel payment</button>
