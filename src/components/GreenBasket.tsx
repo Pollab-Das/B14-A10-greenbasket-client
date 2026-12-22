@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { Avatar, Countdown, Counter, EASE, Empty, Logo, Pill, ProductCard, ProductSkeletons, Reveal, SectionHead, Spinner, Stars, WordReveal, btnGhost, btnLime, btnPrimary, dateOf, input, label, money, pctOff, priceOf } from "./ui";
 import Dashboard, { CATEGORIES } from "./Dashboard";
-import { apiFetch } from "../lib/api";
+import { apiFetch, clearToken, setToken } from "../lib/api";
 
 const PX = (id: number, w = 1400) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${w}`;
 const SLIDES = [
@@ -72,7 +72,7 @@ export default function GreenBasket({ page = "home", id, section, result }: any)
   const [subscribed, setSubscribed] = useState(false);
   const [nextParam, setNextParam] = useState<string | null>(null);
   // shop
-  const [filters, setFilters] = useState<any>({ q: "", category: "All", store: "All", maxPrice: 2000, offers: false, inStock: false, minRating: 0, sort: "featured" });
+  const [filters, setFilters] = useState<any>({ q: "", category: "All", store: "All", maxPrice: 2000, offers: false, inStock: false, minRating: 0, sort: "newest" });
   const [shop, setShop] = useState<any>({ products: [], total: 0, pages: 1 });
   const [shopPage, setShopPage] = useState(1);
   const [shopLoading, setShopLoading] = useState(true);
@@ -257,7 +257,7 @@ export default function GreenBasket({ page = "home", id, section, result }: any)
     catch (e) { notify((e as Error).message, "error"); }
   }
   function logout() {
-    localStorage.removeItem("gb_token"); setUser(null); setCart([]); setWish([]); setProfileOpen(false);
+    clearToken(); setUser(null); setCart([]); setWish([]); setProfileOpen(false);
     sessionStorage.setItem("gb_flash", "You're logged out. The shelves will keep.");
     router.push("/");
   }
@@ -289,15 +289,16 @@ export default function GreenBasket({ page = "home", id, section, result }: any)
   const openAI = (q?: string) => { setAiOpen(true); if (q) setTimeout(() => sendAI(q), 250); };
 
   async function finishAuth(r: any, message: string) {
-    localStorage.setItem("gb_token", r.token); setUser(r.user);
+    setToken(r.token); setUser(r.user);
     const next = new URLSearchParams(window.location.search).get("next");
     sessionStorage.setItem("gb_flash", message);
     router.push(next && next.startsWith("/") ? next : "/dashboard/overview");
   }
   async function doLogin(email: string, password: string) {
     setBusy("auth");
-    try { const r = await call("/api/auth", "POST", { action: "login", email, password });
-      await finishAuth(r, `Welcome back, ${r.user.name.split(" ")[0]}.`); }
+      try { const r = await call("/api/auth", "POST", { action: "login", email, password });
+        const roleNote = r.user?.role === "manager" ? "" : " You're signed in as a customer account.";
+        await finishAuth(r, `Welcome back, ${r.user.name.split(" ")[0]}.${roleNote}`); }
     catch (e) { notify((e as Error).message, "error"); } finally { setBusy(""); }
   }
 
@@ -883,7 +884,7 @@ export default function GreenBasket({ page = "home", id, section, result }: any)
               className={`flex-1 text-xs font-extrabold py-2.5 rounded-2xl border-2 transition ${filters.minRating === r ? "bg-forest border-forest text-lime" : "border-forest/12 text-forest/65"}`}>
               {r ? `${r}★+` : "Any"}</button>))}</div>
         </div>
-        {active.length > 0 && <button onClick={() => { setFilters({ q: "", category: "All", store: "All", maxPrice: 2000, offers: false, inStock: false, minRating: 0, sort: "featured" }); setShopPage(1); }}
+        {active.length > 0 && <button onClick={() => { setFilters({ q: "", category: "All", store: "All", maxPrice: 2000, offers: false, inStock: false, minRating: 0, sort: "newest" }); setShopPage(1); }}
           className="w-full text-sm font-extrabold text-tomato border-2 border-tomato/25 rounded-full py-3 hover:bg-tomato hover:text-white transition">Clear all filters</button>}
         <button onClick={() => openAI("I need help choosing — what should I buy this week?")}
           className="w-full text-left bg-forest paper-dark text-cream rounded-[22px] p-5">
@@ -925,8 +926,8 @@ export default function GreenBasket({ page = "home", id, section, result }: any)
               <label className="ml-auto flex items-center gap-2 text-xs font-extrabold text-forest/50">Sort
                 <select value={filters.sort} onChange={e => setF({ sort: e.target.value })}
                   className="rounded-full border-2 border-forest/12 bg-white pl-4 pr-8 py-2.5 text-sm font-extrabold text-forest outline-none focus:border-leaf cursor-pointer">
-                  {[["featured", "Manager's picks"], ["popular", "Most sold"], ["price-asc", "Price: low to high"], ["price-desc", "Price: high to low"],
-                    ["discount", "Biggest discount"], ["rating", "Highest rated"], ["name", "Name A–Z"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                  {[["newest", "Newest first"], ["featured", "Manager's picks"], ["popular", "Most sold"], ["price-asc", "Price: low to high"], ["price-desc", "Price: high to low"],
+                    ["discount", "Biggest discount"], ["rating", "Highest rated"], ["name", "Name A-Z"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select></label>
             </div>
             <AnimatePresence>{filtersOpen && (
@@ -947,7 +948,7 @@ export default function GreenBasket({ page = "home", id, section, result }: any)
               <Empty icon={SearchX} title="Nothing matches that search"
                 copy="No store is listing it under those filters today. Loosen one, or ask Basket AI for the closest swap that's actually in stock."
                 action={<div className="flex flex-wrap justify-center gap-2.5">
-                  <button className={btnPrimary} onClick={() => { setFilters({ q: "", category: "All", store: "All", maxPrice: 2000, offers: false, inStock: false, minRating: 0, sort: "featured" }); setShopPage(1); }}>Clear all filters</button>
+                  <button className={btnPrimary} onClick={() => { setFilters({ q: "", category: "All", store: "All", maxPrice: 2000, offers: false, inStock: false, minRating: 0, sort: "newest" }); setShopPage(1); }}>Clear all filters</button>
                   <button className={btnGhost} onClick={() => openAI(filters.q ? `${filters.q} isn't available — what should I buy instead?` : "What's good this week?")}><Sparkles className="w-4 h-4" /> Ask Basket AI</button></div>} />
             ) : (
               <motion.div layout className={`grid sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5 transition-opacity ${shopLoading ? "opacity-45 pointer-events-none" : ""}`}>
@@ -1287,6 +1288,7 @@ export default function GreenBasket({ page = "home", id, section, result }: any)
                     className="w-full flex items-center justify-center gap-3 rounded-full border-2 border-forest/14 bg-white py-3.5 font-extrabold text-sm text-forest hover:border-forest/40 hover:shadow-lg transition disabled:opacity-60">
                     {busy === "google" ? <Spinner className="text-moss" /> : <svg className="w-5 h-5" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5a5.6 5.6 0 0 1-2.4 3.7v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 7.9-2.9l-3.9-3c-1 .7-2.4 1.2-4 1.2-3.1 0-5.7-2.1-6.7-4.9H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.4a7.2 7.2 0 0 1 0-4.8V6.5H1.3a12 12 0 0 0 0 11z"/><path fill="#EA4335" d="M12 4.7c1.8 0 3 .8 3.7 1.4l2.8-2.7A11.9 11.9 0 0 0 12 0 12 12 0 0 0 1.3 6.5l4 3.1C6.3 6.8 8.9 4.7 12 4.7z"/></svg>}
                     {busy === "google" ? "Connecting to Google?" : "Continue with Google"}</button>
+                  <p className="text-[11px] font-semibold text-forest/55 leading-relaxed mt-3 text-center">Google sign-in creates a customer account by default. Store managers should register/log in with the store manager email & password.</p>
                   <p className="text-sm font-semibold text-forest/60 text-center mt-6">
                     {isLogin ? <>New here? <Link href="/register" className="font-extrabold text-moss hover:underline">Create an account</Link></>
                       : <>Already have a basket? <Link href="/login" className="font-extrabold text-moss hover:underline">Log in</Link></>}

@@ -12,7 +12,7 @@ function Inner() {
     if (err) { router.replace(`/login?error=${encodeURIComponent(err)}`); return; }
     if (token) {
       localStorage.setItem("gb_token", token);
-      sessionStorage.setItem("gb_flash", "Signed in with Google.");
+      sessionStorage.setItem("gb_flash", "Signed in with Google. Google accounts start as customers; use a manager account for store actions.");
       router.replace(next.startsWith("/") ? next : "/dashboard/overview");
     } else {
       router.replace("/login?error=Google+sign-in+failed.");
