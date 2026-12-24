@@ -52,3 +52,15 @@ npm run build
 ## Notes
 - API base is normalized by `src/lib/api.ts` (accepts base URL with or without `/api`).
 - Payment status shown in UI is sourced from reconciled server records.
+- Private routes (`/products/[id]`, `/dashboard/[section]`) restore the session from `gb_token` and return to the requested page after login via `?next=`.
+- Stripe Checkout is active; SSLCommerz is visibly marked "Under construction" until merchant credentials are configured. `/success`, `/fail`, and `/cancel` accept `group` (and `session_id` for Stripe) and reconcile server order/transaction state.
+- Google sign-in creates a `customer` account by default; manager actions require an email/password manager account or an admin role change.
+
+## Verification
+Run all checks locally before submitting:
+```bash
+npm run typecheck
+npm run lint
+npm run build
+```
+`npm run verify` runs the three checks in sequence.
